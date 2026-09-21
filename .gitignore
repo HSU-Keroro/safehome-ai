@@ -1,0 +1,54 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[codz]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Unit test / coverage reports
+.coverage
+.pytest_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Environments
+.env
+.envrc
+.venv
+env/
+venv/
+ENV/
+
+# SafeHome local configuration
+.env.*
+!.env.example
+
+# Local databases and logs
+*.db
+*.sqlite
+*.sqlite3
+logs/
+recordings/
+
+# ML models, checkpoints, datasets, and generated artifacts
+models/
+checkpoints/
+artifacts/
+*.gguf
+*.onnx
+*.rkllm
+*.safetensors
+*.pth
+*.pt
+
+# OS artifacts
+.DS_Store

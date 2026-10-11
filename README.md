@@ -17,10 +17,15 @@ safehome-ai/
 ├── voice/    마이크 입출력, VAD·STT·TTS, 백엔드 연결
 ├── configs/  학습·추론에서 쓰는 프롬프트·chat template·공통 설정
 ├── scripts/  AI 실행·성능 측정 도구
+├── tools/local-test/ 팀원별 Llama 모델의 PC 테스트 도구 (보드 실행과 분리)
 └── docs/     AI 환경 설치·학습·변환·보드 실행 문서
 ```
 
 `ml/`은 학습(클라우드 GPU)과 변환(별도 x86_64 도커) 환경으로, `serving/`·`voice/`는 Orange Pi 보드 실행 환경으로 의존성을 분리해서 관리합니다. 자세한 환경 구분은 `ml/README.md`를 참고합니다.
+
+## PC에서 팀원 모델 테스트
+
+설치 및 실행은 [헬로시니 로컬 테스트 안내](docs/hello-sini-v7-local.md)를 참고하세요. `tools/local-test/`는 Hugging Face 전체 모델 또는 원본+LoRA의 PC 추론 도구이며, Orange Pi의 양자화·NPU 추론용 `serving/` 코드가 아닙니다. 모델은 별도 전달받고 `--model`로 경로를 지정합니다. v7의 기본 경로 예시는 `models/hello-sini-v7/`입니다.
 
 ## 저장소 간 책임 경계
 

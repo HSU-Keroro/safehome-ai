@@ -24,6 +24,7 @@ dist/
 .env
 .envrc
 .venv
+.venv-*/
 env/
 venv/
 ENV/

@@ -2,11 +2,11 @@
 
 거동이 불편한 고령 1인 가구를 위한 온디바이스 AI 외출·취침 안전 점검 에이전트의 LLM·음성 저장소입니다.
 
-의도 분류용 LLM 학습(LoRA)·평가·양자화(W8A8)·RKLLM 변환, Orange Pi 보드 추론, sherpa-onnx 기반 VAD·STT·TTS 음성 파이프라인을 관리합니다. 규칙 엔진·MQTT 기기 제어·모바일 앱은 각각 `safehome-backend`, `safehome-mobile` 저장소에서 관리합니다.
+의도 분류용 LLM 학습(LoRA)·평가·양자화(W8A8)·RKLLM 변환, Orange Pi 보드 추론과 VAD·STT·TTS 음성 파이프라인을 관리합니다. 규칙 엔진·MQTT 기기 제어·모바일 앱은 각각 `safehome-backend`, `safehome-mobile` 저장소에서 관리합니다.
 
 ## 현재 상태
 
-프로젝트 초기 설정 단계입니다. `ml/`, `voice/`는 `safehome-backend`에서 분리해 온 상태이고 `serving/`, `configs/`, `scripts/`, `docs/`는 역할만 문서화한 상태이며, 기능은 `develop` 브랜치에서 순차적으로 추가합니다.
+`tools/local-test/`에 PC용 Llama 테스트 도구, `configs/`에 기본 프롬프트, `serving/`에 Qwen3·Llama를 실행하는 백엔드 연동용 AI API가 있습니다. `voice/`는 마음AI 제공 SenseVoice INT8 STT·한국어 VITS TTS의 독립 터미널 테스트 도구입니다. 이 음성 도구와 백엔드의 연결 및 RKLLM 보드 실행은 아직 구현하지 않았습니다. AI API 실행은 [serving/API.md](serving/API.md)를 참고하세요.
 
 ## 저장소 구조
 
@@ -26,6 +26,15 @@ safehome-ai/
 ## PC에서 팀원 모델 테스트
 
 설치 및 실행은 [헬로시니 로컬 테스트 안내](docs/hello-sini-v7-local.md)를 참고하세요. `tools/local-test/`는 Hugging Face 전체 모델 또는 원본+LoRA의 PC 추론 도구이며, Orange Pi의 양자화·NPU 추론용 `serving/` 코드가 아닙니다. 모델은 별도 전달받고 `--model`로 경로를 지정합니다. v7의 기본 경로 예시는 `models/hello-sini-v7/`입니다.
+
+## 터미널에서 STT·TTS 테스트
+
+웹 실행 코드는 없습니다. 설치·모델 준비·마이크 녹음·파일 인식·TTS 재생 방법은 [voice/README.md](voice/README.md)를 참고하세요.
+
+```bash
+python -m voice stt --model models/sense-voice --record-seconds 5
+python -m voice tts --text "불을 꺼 드릴까요?"
+```
 
 ## 저장소 간 책임 경계
 

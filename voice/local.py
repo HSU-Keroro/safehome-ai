@@ -1,6 +1,4 @@
-"""인터넷 없이 실행하는 faster-whisper STT와 Supertonic TTS."""
-
-import os
+"""마음AI 제공 SenseVoice INT8·한국어 VITS의 로컬 CPU 실행."""
 import shutil
 import sys
 import tempfile
@@ -8,73 +6,46 @@ import time
 import wave
 from pathlib import Path
 
-from .supertonic import DEFAULT_TTS_MODEL, SupertonicTTS
+from .vits import DEFAULT_TTS_MODEL, VitsTTS
 
 
 def check_model_directory(path: Path) -> Path:
-    """토크나이저 누락으로 발생하는 암묵적 다운로드도 차단한다."""
     path = path.expanduser().resolve()
-    required = ("model.bin", "config.json", "tokenizer.json")
-    missing = [name for name in required if not (path / name).is_file()]
+    missing = [name for name in ('model.int8.onnx', 'tokens.txt')
+               if not (path / name).is_file() or (path / name).stat().st_size == 0]
     if missing:
-        raise ValueError(
-            f"로컬 Whisper 모델 파일이 없습니다: {path} ({', '.join(missing)}). "
-            "먼저 download-model 명령으로 준비하거나 전체 모델 폴더를 복사하세요."
-        )
+        raise ValueError(f'SenseVoice 제공 모델 파일이 없습니다: {path} ({", ".join(missing)}). 모델 폴더를 별도로 전달받으세요.')
     return path
 
 
-class WhisperSTT:
+class SenseVoiceSTT:
     def __init__(self, model_path: Path, threads: int = 4):
         path = check_model_directory(model_path)
-        # 운영 명령은 캐시 조회를 포함한 외부 다운로드를 허용하지 않는다.
-        os.environ["HF_HUB_OFFLINE"] = "1"
-        os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
-        try:
-            import onnxruntime
-
-            onnxruntime.disable_telemetry_events()
-            from faster_whisper import WhisperModel
-        except ImportError as exc:
-            raise RuntimeError("python -m pip install -r voice/requirements.txt로 설치하세요.") from exc
-        print(f"STT 모델 로딩: {path} · CPU INT8 · {threads} threads", file=sys.stderr)
-        self.model = WhisperModel(
-            str(path), device="cpu", compute_type="int8",
-            cpu_threads=threads, local_files_only=True,
-        )
+        if threads < 1:
+            raise ValueError('STT 스레드 수는 1 이상이어야 합니다.')
+        import sherpa_onnx
+        print(f'SenseVoice INT8 STT 로딩: {path} · CPU', file=sys.stderr)
+        self.recognizer = sherpa_onnx.OfflineRecognizer.from_sense_voice(
+            model=str(path / 'model.int8.onnx'), tokens=str(path / 'tokens.txt'),
+            language='ko', use_itn=True, num_threads=threads, provider='cpu')
 
     def transcribe(self, audio_path: Path) -> dict:
-        start = time.perf_counter()
-        segments, info = self.model.transcribe(
-            str(audio_path), language="ko", task="transcribe",
-            vad_filter=True, condition_on_previous_text=False,
-        )
-        # faster-whisper는 generator를 순회해야 실제 추론이 수행된다.
-        rows = [
-            {"start": segment.start, "end": segment.end, "text": segment.text.strip()}
-            for segment in segments
-        ]
-        return {
-            "text": " ".join(row["text"] for row in rows if row["text"]),
-            "language": info.language,
-            "segments": rows,
-            "elapsed_seconds": round(time.perf_counter() - start, 3),
-        }
-
-
-def download_whisper_model(size: str, output: Path) -> Path:
-    """사용자가 명시적으로 실행하는 온라인 준비 단계."""
-    # 이미 운영 모드인 프로세스에서는 온라인 전환을 하지 않는다.
-    if os.environ.get("HF_HUB_OFFLINE", "").upper() in {"1", "ON", "YES", "TRUE"}:
-        raise ValueError("HF_HUB_OFFLINE이 설정되어 있습니다. 온라인 준비용 터미널에서 실행하세요.")
-    try:
-        from faster_whisper.utils import download_model
-    except ImportError as exc:
-        raise RuntimeError("python -m pip install -r voice/requirements.txt로 설치하세요.") from exc
-    output = output.expanduser().resolve()
-    print(f"공개 STT 모델 다운로드: {size} → {output} (인터넷 필요)", file=sys.stderr)
-    download_model(size, output_dir=str(output), use_auth_token=False)
-    return check_model_directory(output)
+        import numpy as np
+        with wave.open(str(audio_path), 'rb') as wav:
+            if wav.getsampwidth() != 2 or wav.getcomptype() != 'NONE':
+                raise ValueError('16-bit PCM WAV 파일을 사용하세요.')
+            rate, channels = wav.getframerate(), wav.getnchannels()
+            samples = np.frombuffer(wav.readframes(wav.getnframes()), dtype='<i2').astype(np.float32) / 32768
+        if not samples.size:
+            raise ValueError('음성 파일이 비어 있습니다.')
+        if channels > 1:
+            samples = samples.reshape(-1, channels).mean(axis=1)
+        started = time.perf_counter()
+        stream = self.recognizer.create_stream()
+        stream.accept_waveform(rate, samples)
+        self.recognizer.decode_stream(stream)
+        return {'text': stream.result.text.strip(), 'language': 'ko',
+                'elapsed_seconds': round(time.perf_counter() - started, 3)}
 
 
 def sounddevice_module():
@@ -143,16 +114,16 @@ def copy_new_file(source: Path, destination: Path):
 def speak(
     text: str, output: Path | None = None, play: bool = True, device=None,
     model_path: Path = DEFAULT_TTS_MODEL, speaker: int = 0, speed: float = 1.0,
-    steps: int = 8, threads: int = 2,
+    threads: int = 2,
 ):
     if not text.strip():
         raise ValueError("읽을 문장이 비어 있습니다.")
     if output is not None and output.expanduser().exists():
         raise FileExistsError(f"출력 파일이 이미 있습니다: {output}. 다른 경로를 사용하세요.")
-    engine = SupertonicTTS(model_path, threads=threads)
+    engine = VitsTTS(model_path, threads=threads)
     with tempfile.TemporaryDirectory(prefix="safehome-tts-") as temporary:
         wav_path = Path(temporary) / "speech.wav"
-        engine.synthesize(text, wav_path, speaker=speaker, speed=speed, steps=steps)
+        engine.synthesize(text, wav_path, speaker=speaker, speed=speed)
         if output is not None:
             copy_new_file(wav_path, output)
             print(f"WAV 저장: {output.expanduser().resolve()}", file=sys.stderr)

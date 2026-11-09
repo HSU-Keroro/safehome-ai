@@ -6,7 +6,7 @@
 
 ## 현재 상태
 
-`tools/local-test/`에 PC용 Llama 테스트 도구, `configs/`에 기본 프롬프트, `serving/`에 Qwen3·Llama를 실행하는 백엔드 연동용 AI API가 있습니다. `voice/`는 faster-whisper STT·Supertonic 3 INT8 TTS의 독립 터미널 테스트 도구입니다. 이 음성 도구와 백엔드의 연결 및 RKLLM 보드 실행은 아직 구현하지 않았습니다. AI API 실행은 [serving/API.md](serving/API.md)를 참고하세요.
+`tools/local-test/`에 PC용 Llama 테스트 도구, `configs/`에 기본 프롬프트, `serving/`에 Qwen3·Llama를 실행하는 백엔드 연동용 AI API가 있습니다. `voice/`는 마음AI 제공 SenseVoice INT8 STT·한국어 VITS TTS의 독립 터미널 테스트 도구입니다. 이 음성 도구와 백엔드의 연결 및 RKLLM 보드 실행은 아직 구현하지 않았습니다. AI API 실행은 [serving/API.md](serving/API.md)를 참고하세요.
 
 ## 저장소 구조
 
@@ -32,7 +32,7 @@ safehome-ai/
 웹 실행 코드는 없습니다. 설치·모델 준비·마이크 녹음·파일 인식·TTS 재생 방법은 [voice/README.md](voice/README.md)를 참고하세요.
 
 ```bash
-python -m voice stt --model models/whisper-base --record-seconds 5
+python -m voice stt --model models/sense-voice --record-seconds 5
 python -m voice tts --text "불을 꺼 드릴까요?"
 ```
 

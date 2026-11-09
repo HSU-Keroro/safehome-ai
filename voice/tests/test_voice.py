@@ -30,92 +30,61 @@ class VoiceTests(unittest.TestCase):
         self.root = Path(self.temporary.name).resolve()
 
     def model_folder(self):
-        model = self.root / "model"
+        model = self.root / 'model'
         model.mkdir()
-        for name in ("model.bin", "config.json", "tokenizer.json"):
-            (model / name).write_bytes(b"placeholder")
+        for name in ('model.int8.onnx', 'tokens.txt'):
+            (model / name).write_bytes(b'placeholder')
         return model
 
-    def test_missing_tokenizer_stops_before_loading_or_download(self):
+    def test_missing_tokens_stops_before_loading(self):
         model = self.model_folder()
-        (model / "tokenizer.json").unlink()
+        (model / 'tokens.txt').unlink()
         factory = Mock()
-        with patch.dict("sys.modules", {"faster_whisper": SimpleNamespace(WhisperModel=factory)}):
-            with self.assertRaisesRegex(ValueError, "tokenizer.json"):
-                local.WhisperSTT(model)
+        with patch.dict('sys.modules', {'sherpa_onnx': SimpleNamespace(
+                OfflineRecognizer=SimpleNamespace(from_sense_voice=factory))}):
+            with self.assertRaisesRegex(ValueError, 'tokens.txt'):
+                local.SenseVoiceSTT(model)
         factory.assert_not_called()
 
-    def test_stt_loads_local_cpu_model_with_offline_mode(self):
+    def test_stt_loads_provided_sensevoice_cpu_korean(self):
         model = self.model_folder()
         factory = Mock()
-        runtime = Mock()
-        with patch.dict(os.environ, {}, clear=False), patch.dict(
-            "sys.modules", {
-                "faster_whisper": SimpleNamespace(WhisperModel=factory),
-                "onnxruntime": runtime,
-            }
-        ), contextlib.redirect_stderr(io.StringIO()):
-            local.WhisperSTT(model, threads=2)
-            self.assertEqual(os.environ["HF_HUB_OFFLINE"], "1")
-            factory.assert_called_once_with(
-                str(model), device="cpu", compute_type="int8",
-                cpu_threads=2, local_files_only=True,
-            )
-            runtime.disable_telemetry_events.assert_called_once()
+        with patch.dict('sys.modules', {'sherpa_onnx': SimpleNamespace(
+                OfflineRecognizer=SimpleNamespace(from_sense_voice=factory))}), contextlib.redirect_stderr(io.StringIO()):
+            local.SenseVoiceSTT(model, threads=2)
+        factory.assert_called_once_with(model=str(model/'model.int8.onnx'),
+            tokens=str(model/'tokens.txt'), language='ko', use_itn=True, num_threads=2, provider='cpu')
 
-    def test_transcription_consumes_lazy_segments_and_uses_korean_vad(self):
-        engine = local.WhisperSTT.__new__(local.WhisperSTT)
-        visited = []
+    def test_transcription_decodes_waveform_and_strips_text(self):
+        engine = local.SenseVoiceSTT.__new__(local.SenseVoiceSTT)
+        engine.recognizer = Mock()
+        stream = engine.recognizer.create_stream.return_value
+        stream.result.text = ' 불 꺼 줘 '
+        audio = self.root/'audio.wav'
+        write_wav(audio)
+        result = engine.transcribe(audio)
+        self.assertEqual(result['text'], '불 꺼 줘')
+        self.assertEqual(result['language'], 'ko')
+        engine.recognizer.decode_stream.assert_called_once_with(stream)
+        rate, samples = stream.accept_waveform.call_args.args
+        self.assertEqual(rate, 22050)
+        self.assertEqual(samples.shape, (100,))
 
-        def segments():
-            visited.append(True)
-            yield SimpleNamespace(start=0.1, end=1.2, text=" 불 꺼 줘 ")
-            yield SimpleNamespace(start=1.2, end=1.5, text=" ")
-
-        engine.model = Mock()
-        engine.model.transcribe.return_value = (segments(), SimpleNamespace(language="ko"))
-        result = engine.transcribe(self.root / "audio.wav")
-        self.assertEqual(visited, [True])
-        self.assertEqual(result["text"], "불 꺼 줘")
-        self.assertEqual(result["language"], "ko")
-        self.assertEqual(len(result["segments"]), 2)
-        engine.model.transcribe.assert_called_once_with(
-            str(self.root / "audio.wav"), language="ko", task="transcribe",
-            vad_filter=True, condition_on_previous_text=False,
-        )
-
-    def test_online_preparation_refuses_offline_environment(self):
-        with patch.dict(os.environ, {"HF_HUB_OFFLINE": "1"}):
-            with self.assertRaisesRegex(ValueError, "온라인 준비"):
-                local.download_whisper_model("base", self.root / "model")
-
-    def test_online_preparation_downloads_public_model_without_token(self):
-        model = self.model_folder()
-        download = Mock()
-        with patch.dict(os.environ, {"HF_HUB_OFFLINE": "0"}), patch.dict(
-            "sys.modules", {
-                "faster_whisper": SimpleNamespace(),
-                "faster_whisper.utils": SimpleNamespace(download_model=download),
-            }
-        ), contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(local.download_whisper_model("base", model), model)
-        download.assert_called_once_with("base", output_dir=str(model), use_auth_token=False)
-
-    def test_tts_cli_passes_supertonic_options(self):
+    def test_tts_cli_passes_vits_options(self):
         with patch("voice.__main__.speak") as speak:
             status = main([
                 "tts", "--text", "불을 꺼 드릴까요?", "--model", "models/custom",
-                "--speaker", "5", "--speed", "0.9", "--steps", "6", "--threads", "3",
+                "--speaker", "5", "--speed", "0.9", "--threads", "3",
             ])
         self.assertEqual(status, 0)
         speak.assert_called_once_with(
             "불을 꺼 드릴까요?", None, True, None, model_path=Path("models/custom"),
-            speaker=5, speed=0.9, steps=6, threads=3,
+            speaker=5, speed=0.9, threads=3,
         )
 
     def test_tts_engine_error_does_not_play_or_save(self):
         output = self.root / "speech.wav"
-        with patch("voice.local.SupertonicTTS") as engine, patch("voice.local.play_wav") as play:
+        with patch("voice.local.VitsTTS") as engine, patch("voice.local.play_wav") as play:
             engine.return_value.synthesize.side_effect = RuntimeError("generation failed")
             with self.assertRaisesRegex(RuntimeError, "generation failed"):
                 local.speak("안녕하세요", output)
@@ -130,7 +99,7 @@ class VoiceTests(unittest.TestCase):
             generated.append(path)
             write_wav(path)
 
-        with patch("voice.local.SupertonicTTS") as engine, patch("voice.local.play_wav") as play:
+        with patch("voice.local.VitsTTS") as engine, patch("voice.local.play_wav") as play:
             engine.return_value.synthesize.side_effect = synthesize
             local.speak("안녕하세요", output, play=False)
         self.assertTrue(output.is_file())
@@ -140,7 +109,7 @@ class VoiceTests(unittest.TestCase):
     def test_tts_preserves_existing_output(self):
         output = self.root / "saved.wav"
         output.write_bytes(b"original")
-        with patch("voice.local.SupertonicTTS") as engine:
+        with patch("voice.local.VitsTTS") as engine:
             with self.assertRaises(FileExistsError):
                 local.speak("안녕하세요", output)
         engine.assert_not_called()
@@ -174,7 +143,7 @@ class VoiceTests(unittest.TestCase):
             self.assertTrue(path.is_file())
             return {"text": "불 꺼 줘", "elapsed_seconds": 0.1}
 
-        with patch("voice.__main__.WhisperSTT") as engine, patch(
+        with patch("voice.__main__.SenseVoiceSTT") as engine, patch(
             "voice.__main__.record_wav", side_effect=lambda path, *args: write_wav(path)
         ), contextlib.redirect_stdout(io.StringIO()) as stdout, contextlib.redirect_stderr(io.StringIO()):
             engine.return_value.transcribe.side_effect = transcribe
@@ -184,7 +153,7 @@ class VoiceTests(unittest.TestCase):
         self.assertFalse(paths[0].exists())
 
     def test_missing_audio_file_does_not_load_model(self):
-        with patch("voice.__main__.WhisperSTT") as engine, contextlib.redirect_stderr(io.StringIO()):
+        with patch("voice.__main__.SenseVoiceSTT") as engine, contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(main(["stt", "--model", "model", "--audio", str(self.root / "missing.wav")]), 1)
         engine.assert_not_called()
 

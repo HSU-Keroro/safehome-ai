@@ -1,4 +1,4 @@
-"""Offline Transformers inference using the training prompt and five-field contract."""
+"""Offline Transformers inference using the runtime policy and five-field contract."""
 import json
 import os
 import sys
@@ -6,7 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools' / 'local-test'))
-from hello_sini_local import build_messages, local_directory, validate_output, SYSTEM_PROMPT
+from hello_sini_local import build_messages, local_directory
+from .policy import validate_output, RUNTIME_PROMPT
 
 
 class InputTooLong(ValueError):
@@ -29,7 +30,7 @@ class TransformersEngine:
         token_path = os.getenv('SAFEHOME_TOKENIZER_PATH') or (
             adapter if adapter and (adapter / 'tokenizer_config.json').is_file() else path)
         self.prompt = (Path(os.environ['SAFEHOME_PROMPT_FILE']).expanduser().read_text(encoding='utf-8')
-                       if os.getenv('SAFEHOME_PROMPT_FILE') else SYSTEM_PROMPT)
+                       if os.getenv('SAFEHOME_PROMPT_FILE') else RUNTIME_PROMPT)
         self.torch = torch
         self.device = os.getenv('SAFEHOME_DEVICE', 'auto')
         if self.device == 'auto':

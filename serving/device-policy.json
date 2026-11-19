@@ -1,0 +1,123 @@
+{
+  "version": 2,
+  "devices": {
+    "light": {
+      "label": "조명",
+      "field": "power",
+      "actions": {
+        "turn_on": "on",
+        "turn_off": "off"
+      },
+      "initial": "on"
+    },
+    "gas": {
+      "label": "가스 밸브",
+      "field": "position",
+      "actions": {
+        "close": "closed"
+      },
+      "initial": "open"
+    },
+    "heater": {
+      "label": "전열기구",
+      "field": "power",
+      "actions": {
+        "turn_off": "off"
+      },
+      "initial": "on"
+    },
+    "door": {
+      "label": "도어락",
+      "field": "lock",
+      "actions": {
+        "lock": "locked"
+      },
+      "initial": "unlocked"
+    },
+    "air_conditioner": {
+      "label": "에어컨",
+      "field": "power",
+      "actions": {
+        "turn_on": "on",
+        "turn_off": "off"
+      },
+      "initial": "on"
+    },
+    "tv": {
+      "label": "TV",
+      "field": "power",
+      "actions": {
+        "turn_on": "on",
+        "turn_off": "off"
+      },
+      "initial": "on"
+    },
+    "air_purifier": {
+      "label": "공기청정기",
+      "field": "power",
+      "actions": {
+        "turn_on": "on",
+        "turn_off": "off"
+      },
+      "initial": "on"
+    },
+    "curtain": {
+      "label": "커튼",
+      "field": "position",
+      "actions": {
+        "open": "open",
+        "close": "closed"
+      },
+      "initial": "closed"
+    },
+    "robot_vacuum": {
+      "label": "로봇청소기",
+      "field": "mode",
+      "actions": {
+        "start": "cleaning",
+        "pause": "paused",
+        "stop": "stopped",
+        "turn_off": "off",
+        "return_to_base": "returning"
+      },
+      "initial": "off"
+    }
+  },
+  "routines": {
+    "leave_home": {
+      "gas": "close",
+      "heater": "turn_off",
+      "light": "turn_off",
+      "door": "lock",
+      "tv": "turn_off",
+      "air_conditioner": "turn_off",
+      "air_purifier": "turn_off",
+      "robot_vacuum": "turn_off"
+    },
+    "sleep": {
+      "gas": "close",
+      "heater": "turn_off",
+      "light": "turn_off",
+      "door": "lock",
+      "tv": "turn_off",
+      "robot_vacuum": "turn_off"
+    }
+  },
+  "inspection_devices": [
+    "gas",
+    "heater",
+    "light",
+    "door",
+    "tv",
+    "air_conditioner",
+    "air_purifier",
+    "curtain",
+    "robot_vacuum"
+  ],
+  "model_routine_targets": [
+    "gas",
+    "heater",
+    "light",
+    "door"
+  ]
+}

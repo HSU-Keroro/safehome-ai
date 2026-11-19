@@ -1,9 +1,11 @@
+> 9종 기기 로컬 정책 확장: `serving/device-policy.json`과 `runtime-system-prompt.txt`를 사용합니다. 가스 열기·전열기구 켜기·도어락 해제는 금지합니다. 기본 프롬프트는 기존 9종 학습 프롬프트에서 해당 안전 정책만 수정한 실행용 사본입니다. 모델 가중치·과거 학습/평가 도구는 변경하지 않았습니다. 9종을 해석하려면 해당 기기를 학습한 모델·어댑터를 지정해야 합니다. 아래의 과거 모델 경로 예시는 9종 모델 선택을 보장하지 않습니다. 실제 모델의 변경 프롬프트 추론 정확도 및 RKLLM/오렌지파이 연결은 별도 시험 대상입니다.
+
 # AI 내부 API 실행
 
 `safehome-backend` PR #7의 `POST /internal/v1/interpret` 규약에 맞춘 Mac/PC용 서버입니다.
 로컬 모델만 사용하며 다운로드·학습·기기 제어·STT/TTS는 하지 않습니다.
 Qwen3는 `enable_thinking=false`, Llama는 학습 템플릿 날짜 `2026-10-07`을 사용합니다.
-RKLLM 실행은 아직 구현하지 않았습니다.
+실제 파이 RKLLM 연결은 [공통 연결 안내](../docs/shared-voice-integration.md)의 `serving.guarded_rkllm:app`을 사용합니다. 아래는 별도 PC Transformers 모델 시험 경로입니다.
 
 저장소 루트에서 의존성을 설치합니다. 기존 가상환경을 사용합니다.
 

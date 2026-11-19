@@ -36,9 +36,10 @@ class IntentOutput(StrictModel):
     intent: Literal['device_control', 'device_status', 'confirm', 'leave_home', 'sleep',
                     'routine_result', 'out_of_scope', 'small_talk'] | None
     needs_confirm: bool
-    targets: list[Literal['light', 'gas', 'heater', 'door']]
+    targets: list[Literal['light', 'gas', 'heater', 'door', 'air_conditioner', 'tv',
+                          'air_purifier', 'curtain', 'robot_vacuum']]
     action: Literal['turn_on', 'turn_off', 'close', 'lock', 'approve', 'cancel',
-                    'leave_home', 'sleep'] | None
+                    'leave_home', 'sleep', 'open', 'start', 'pause', 'stop', 'return_to_base'] | None
     response: NonEmpty
 
 

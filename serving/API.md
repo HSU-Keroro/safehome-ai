@@ -5,7 +5,7 @@
 `safehome-backend` PR #7의 `POST /internal/v1/interpret` 규약에 맞춘 Mac/PC용 서버입니다.
 로컬 모델만 사용하며 다운로드·학습·기기 제어·STT/TTS는 하지 않습니다.
 Qwen3는 `enable_thinking=false`, Llama는 학습 템플릿 날짜 `2026-10-07`을 사용합니다.
-RKLLM 실행은 아직 구현하지 않았습니다.
+실제 파이 RKLLM 연결은 [공통 연결 안내](../docs/shared-voice-integration.md)의 `serving.guarded_rkllm:app`을 사용합니다. 아래는 별도 PC Transformers 모델 시험 경로입니다.
 
 저장소 루트에서 의존성을 설치합니다. 기존 가상환경을 사용합니다.
 

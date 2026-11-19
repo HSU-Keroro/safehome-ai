@@ -1,0 +1,124 @@
+{
+  "devices": {
+    "light": {
+      "aliases": "조명|불",
+      "actions": {
+        "turn_on": "켜",
+        "turn_off": "꺼|끄"
+      }
+    },
+    "heater": {
+      "aliases": "전열|히터|보일러|난방",
+      "actions": {
+        "turn_on": "켜",
+        "turn_off": "꺼|끄"
+      }
+    },
+    "gas": {
+      "aliases": "가스|밸브",
+      "actions": {
+        "open": "열|켜",
+        "close": "닫|잠가|잠궈|잠그|꺼|끄"
+      },
+      "confirm": [
+        "open"
+      ]
+    },
+    "door": {
+      "aliases": "도어락|현관문|문",
+      "actions": {
+        "unlock": "열|해제",
+        "lock": "잠가|잠궈|잠그|닫"
+      },
+      "confirm": [
+        "unlock"
+      ]
+    },
+    "air_conditioner": {
+      "aliases": "에어컨",
+      "actions": {
+        "turn_on": "켜",
+        "turn_off": "꺼|끄"
+      }
+    },
+    "tv": {
+      "aliases": "티비|티브이|텔레비전|tv",
+      "actions": {
+        "turn_on": "켜",
+        "turn_off": "꺼|끄"
+      }
+    },
+    "air_purifier": {
+      "aliases": "공기청정기|청정기",
+      "actions": {
+        "turn_on": "켜",
+        "turn_off": "꺼|끄"
+      }
+    },
+    "curtain": {
+      "aliases": "커튼|커텐|블라인드",
+      "actions": {
+        "open": "열|올려|걷어",
+        "close": "닫|내려|(?:커튼|커텐|블라인드)(?:을|를|은|는|좀|만|도)*쳐"
+      }
+    },
+    "robot_vacuum": {
+      "aliases": "로봇청소기|청소기",
+      "actions": {
+        "start": "시작|돌려|청소해",
+        "pause": "잠깐멈|잠시멈|일시정지",
+        "stop": "(?<!잠깐)(?<!잠시)멈춰|(?<!일시)정지",
+        "turn_off": "꺼|끄",
+        "return_to_base": "복귀|충전하러|(?:충전대|충전기|충전소|집|도크)(?:로|에|으로)?.{0,4}돌아가"
+      }
+    }
+  },
+  "mode": "trust_valid_model_interpretation",
+  "multi_control_expression": "그리고|하고|랑|둘다|모두|전부|켜고|끄고|닫고|열고",
+  "negative_confirmation_expression": "(?:켜|끄|꺼|열|닫|잠).{0,8}(?:지마|지말|면안돼)",
+  "unsupported_requests": [
+    {
+      "id": "tv_channel",
+      "device": "tv",
+      "pattern": "(?:채널).{0,12}(?:돌려|바꿔|바꾸어|변경해|맞춰)",
+      "message": "채널 변경은 아직 지원하지 않아요. 텔레비전 켜기와 끄기는 할 수 있어요."
+    },
+    {
+      "id": "tv_volume",
+      "device": "tv",
+      "pattern": "(?:음량|볼륨|소리|밝기).{0,12}(?:낮춰|높여|줄여|키워|올려|내려|조절해|바꿔|맞춰)",
+      "message": "텔레비전 음량이나 밝기 조절은 아직 지원하지 않아요."
+    },
+    {
+      "id": "ac_settings",
+      "device": "air_conditioner",
+      "pattern": "(?:온도|풍량|바람세기|모드).{0,16}(?:바꿔|낮춰|높여|맞춰|설정해|조절해|해)",
+      "message": "에어컨 온도나 바람 조절은 아직 지원하지 않아요. 켜기와 끄기는 할 수 있어요."
+    },
+    {
+      "id": "purifier_settings",
+      "device": "air_purifier",
+      "pattern": "(?:세기|모드).{0,12}(?:바꿔|낮춰|높여|맞춰|설정해|조절해|해)",
+      "message": "공기청정기 세기나 모드 조절은 아직 지원하지 않아요."
+    },
+    {
+      "id": "curtain_partial",
+      "device": "curtain",
+      "pattern": "(?:반만|절반|반으로|[0-9]+(?:퍼센트|%)|(?:십|이십|삼십|사십|오십|육십|칠십|팔십|구십)퍼센트).{0,12}(?:열어|닫아|맞춰|올려|내려|걷어)",
+      "message": "커튼을 일부만 여는 기능은 아직 지원하지 않아요. 완전히 열거나 닫을 수 있어요."
+    },
+    {
+      "id": "robot_zone",
+      "device": "robot_vacuum",
+      "pattern": "(?:부엌|주방|거실|안방|침실|방|구역|영역)(?:만|만을|만좀).{0,8}(?:청소해|청소시작해|돌려)",
+      "message": "특정 구역만 청소하는 기능은 아직 지원하지 않아요. 전체 청소를 원하시면 말씀해 주세요."
+    },
+    {
+      "id": "robot_power_on",
+      "device": "robot_vacuum",
+      "pattern": "(?:전원(?:을|은|만|좀)*켜|(?:청소기|청소로봇)(?:를|은|좀|만)*켜)",
+      "message": "로봇청소기 전원 켜기는 아직 지원하지 않아요. 청소 시작을 원하시면 말씀해 주세요."
+    }
+  ],
+  "unsupported_request_endings": "(?:줘|주세요|주시겠어요|주실래요|주실수있나요|주실수있어요|주면돼|줄래|요)?[.!?。！？]*$"
+}

@@ -39,6 +39,9 @@ ENV/
 *.sqlite3
 logs/
 recordings/
+voice/board/logs/
+*.wav
+*.m4a
 
 # ML models, checkpoints, datasets, and generated artifacts
 models/

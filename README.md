@@ -175,8 +175,8 @@ python -m unittest discover -s voice/board/tests -v
 
 ## 브랜치·기여 규칙
 
-- `main`: 시연·제출용 안정 버전
-- `develop`: 최신 개발 버전
+- `main`: 기본 브랜치이자 현재 개발·공유 기준 브랜치
+- `develop`: main 전환 이전의 개발 이력을 보존하는 브랜치 (신규 작업 기준 아님)
 - `feat/<name>`, `fix/<name>`, `docs/<name>`, `chore/<name>`: 목적별 작업 브랜치
 
-작업은 `develop` 기준 브랜치에서 진행하고 PR도 `develop`으로 보냅니다. 작성자 외 팀원 검토·승인 후 병합합니다. 자세한 절차는 [CONTRIBUTING.md](CONTRIBUTING.md)를 확인하세요.
+작업은 최신 `main` 기준 브랜치에서 진행하고 PR도 `main`으로 보냅니다. main에는 직접 push하지 않습니다. 작성자 외 팀원 검토·승인 후 병합합니다. 자세한 절차는 [CONTRIBUTING.md](CONTRIBUTING.md)를 확인하세요.

@@ -3,8 +3,8 @@
 ## 작업 시작
 
 ```bash
-git switch develop
-git pull origin develop
+git switch main
+git pull --ff-only origin main
 git switch -c feat/작업이름
 ```
 
@@ -15,7 +15,7 @@ git switch -c feat/작업이름
 1. 실행 또는 관련 검사를 통과했는지 확인합니다.
 2. 변경 목적이 드러나는 커밋 메시지를 작성합니다.
 3. 작업 브랜치를 원격 저장소에 올립니다.
-4. GitHub에서 `작업 브랜치 → develop` Pull Request를 만듭니다.
+4. GitHub에서 `작업 브랜치 → main` Pull Request를 만듭니다.
 5. PR 작성자가 아닌 팀원 한 명에게 리뷰를 요청합니다.
 6. 리뷰어가 변경 내용을 확인하고 `Approve`한 뒤 병합합니다.
 7. 병합이 끝나면 작업 브랜치를 삭제합니다.
@@ -31,7 +31,8 @@ git switch -c feat/작업이름
 - PR 작성자는 자신의 PR을 승인 없이 병합하지 않습니다.
 - 작성자가 아닌 팀원 한 명이 코드와 실행 결과를 확인한 뒤 `Approve`합니다.
 - 승인 후 코드가 변경되면 리뷰어에게 다시 확인을 요청합니다.
-- `develop → main` 병합도 별도의 Pull Request와 팀원 한 명의 승인을 거칩니다.
+- `main`을 기본 브랜치이자 현재 개발·공유 기준으로 사용합니다.
+- `develop`은 전환 이전의 이력을 보존하며 신규 작업의 기준으로 사용하지 않습니다.
 - 강제 push(`--force`)를 사용하지 않습니다.
 
 GitHub가 이 규칙을 자동 차단하지 않으므로, 병합하는 사람이 승인 여부를 마지막으로 확인합니다.

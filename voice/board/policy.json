@@ -1,0 +1,91 @@
+{
+  "_설명": "실행용 9종·18동작 정책. 가중치·학습 데이터 변경 없음.",
+  "allowed_control": {
+    "light": [
+      "turn_on",
+      "turn_off"
+    ],
+    "gas": [
+      "close"
+    ],
+    "heater": [
+      "turn_off"
+    ],
+    "door": [
+      "lock"
+    ],
+    "air_conditioner": [
+      "turn_on",
+      "turn_off"
+    ],
+    "tv": [
+      "turn_on",
+      "turn_off"
+    ],
+    "air_purifier": [
+      "turn_on",
+      "turn_off"
+    ],
+    "curtain": [
+      "open",
+      "close"
+    ],
+    "robot_vacuum": [
+      "start",
+      "pause",
+      "stop",
+      "turn_off",
+      "return_to_base"
+    ]
+  },
+  "intents": [
+    "device_control",
+    "device_status",
+    "confirm",
+    "leave_home",
+    "sleep",
+    "routine_result",
+    "out_of_scope",
+    "small_talk",
+    null
+  ],
+  "pending_expire_seconds": 60,
+  "fallback_response": {
+    "device_control": "요청을 확인했어요.",
+    "device_status": "상태를 확인할게요.",
+    "confirm": "답변을 확인했어요.",
+    "leave_home": "외출 전 기기 상태를 확인할게요.",
+    "sleep": "취침 전 기기 상태를 확인할게요.",
+    "routine_result": "점검 상태를 확인할게요.",
+    "out_of_scope": "현재 지원하지 않는 요청이에요.",
+    "small_talk": "네, 말씀 잘 들었어요.",
+    "null": "다시 한 번 말씀해 주세요."
+  },
+  "standard_questions": {
+    "leave_home": "외출 전 안전 점검을 해 드릴까요?",
+    "sleep": "취침 전 안전 점검을 해 드릴까요?",
+    "light/turn_on": "불을 켜 드릴까요?",
+    "light/turn_off": "불을 꺼 드릴까요?",
+    "gas/open": "가스 밸브를 열어 드릴까요?",
+    "gas/close": "가스 밸브를 닫아 드릴까요?",
+    "heater/turn_on": "전열기구를 켜 드릴까요?",
+    "heater/turn_off": "전열기구를 꺼 드릴까요?",
+    "door/unlock": "도어락 잠금을 해제해 드릴까요?",
+    "door/lock": "도어락을 잠가 드릴까요?",
+    "air_conditioner/turn_on": "에어컨을 켜 드릴까요?",
+    "air_conditioner/turn_off": "에어컨을 꺼 드릴까요?",
+    "tv/turn_on": "TV를 켜 드릴까요?",
+    "tv/turn_off": "TV를 꺼 드릴까요?",
+    "air_purifier/turn_on": "공기청정기를 켜 드릴까요?",
+    "air_purifier/turn_off": "공기청정기를 꺼 드릴까요?",
+    "curtain/open": "커튼을 열어 드릴까요?",
+    "curtain/close": "커튼을 닫아 드릴까요?",
+    "robot_vacuum/start": "로봇청소기로 청소를 시작해 드릴까요?",
+    "robot_vacuum/pause": "로봇청소기 청소를 일시정지해 드릴까요?",
+    "robot_vacuum/return_to_base": "로봇청소기를 충전대로 보내 드릴까요?",
+    "robot_vacuum/turn_off": "로봇청소기 전원을 꺼 드릴까요?",
+    "robot_vacuum/stop": "로봇청소기를 현재 위치에서 정지해 드릴까요?"
+  },
+  "_standard_questions_설명": "needs_confirm=true 인데 response 가 빠졌을 때 대신 쓰는 확인 질문 (학습 데이터의 표준 질문)",
+  "_적용상태": "로컬 준비본. 보드 원본 policy.json은 수정하지 않음. 모델 텍스트 검증과 백엔드/시뮬레이터 범위 정렬 전 음성 배포 미완료."
+}

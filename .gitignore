@@ -24,6 +24,7 @@ dist/
 .env
 .envrc
 .venv
+.venv-*/
 env/
 venv/
 ENV/
@@ -38,6 +39,9 @@ ENV/
 *.sqlite3
 logs/
 recordings/
+voice/board/logs/
+*.wav
+*.m4a
 
 # ML models, checkpoints, datasets, and generated artifacts
 models/

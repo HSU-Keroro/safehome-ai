@@ -14,6 +14,7 @@ import uuid
 
 from dialogue_policy import confirmation
 from direct_commands import parse_direct
+from speech_summary import summarize_results
 
 BUSY = {'accepted', 'interpreting', 'checking', 'executing'}
 GOOD = {'applied', 'observed', 'already_satisfied'}
@@ -99,21 +100,6 @@ def _done(result):
     return OBJ[device] + ' ' + tail if tail else None
 
 
-def _overview(results):
-    """All nine observed: grouped speech (on/off groups), same wording style as the board demo."""
-    by = {r['device_id']: r for r in results}
-    parts = [_state_phrase(by['gas']), _state_phrase(by['door'])]
-    for value, ending in (('on', '켜져 있어요.'), ('off', '꺼져 있어요.')):
-        group = [SUBJ[d] for d in ('light', 'heater', 'air_conditioner', 'tv', 'air_purifier')
-                 if (by[d].get('state') or {}).get('power') == value]
-        if group:
-            last = group[-1][-1]
-            particle = '이' if '가' <= last <= '힣' and (ord(last) - 0xAC00) % 28 else '가'
-            parts.append(', '.join(group) + particle + ' ' + ending)
-    parts += [_state_phrase(by['curtain']), _state_phrase(by['robot_vacuum'])]
-    return ' '.join(parts)
-
-
 def clean(message):
     """Backend wording meant for the app screen ("기기별 결과를 확인해 주세요") is not read aloud."""
     for part in ('시뮬레이터에서 ', '기기 보고 기준으로 ', ' 기기별 결과를 확인해 주세요.', '기기별 결과를 확인해 주세요.'):
@@ -132,7 +118,7 @@ def speech(record):
     if status == 'awaiting_confirmation':
         return record['message']
     if status == 'expired':
-        return '확인 시간이 지나서 진행하지 않았어요. 필요하면 다시 말씀해 주세요.'
+        return '확인 시간이 지나 실행하지 않았어요.'
     if status == 'cancelled':
         return '취소했어요. 기기 상태는 그대로예요.'
     if status in {'needs_clarification', 'rejected'}:
@@ -142,6 +128,9 @@ def speech(record):
             code = (record.get('error') or {}).get('code', '')
             return NOT_UNDERSTOOD if code.startswith('MODEL_') else record['message']
         return record['message']
+    summary = summarize_results(status, results)
+    if summary is not None:
+        return summary
     applied = [_done(r) for r in results if r['status'] == 'applied']
     problems = [p for p in (_problem(r) for r in results if r['status'] not in GOOD) if p]
     if len(results) == 1 and not problems:
@@ -152,8 +141,6 @@ def speech(record):
         phrase = _state_phrase(r)
         return phrase.replace(TOPIC[r['device_id']] + ' ', TOPIC[r['device_id']] + ' ' + prefix, 1)
     parts = [p for p in applied if p]
-    if not applied and not problems and len(results) == 9 and all(r['status'] == 'observed' for r in results):
-        return _overview(results)
     if not applied and not problems:
         parts.append('지금 바꿀 기기는 없어요.')
     return ' '.join(parts + problems) or record['message']
@@ -180,6 +167,29 @@ class Dialogue:
                 return record
             request_id = related
         return record
+
+    def poll_pending(self):
+        """Read app decisions for this speaker's question, without submitting a new request."""
+        if not self.pending:
+            return None
+        request_id = self.pending
+        try:
+            record = self.api.get(request_id)
+            status = record.get('status')
+            if status == 'awaiting_confirmation' or status in BUSY:
+                return None
+            if status not in {'succeeded', 'partial_success', 'failed', 'cancelled', 'expired',
+                              'rejected', 'needs_clarification'}:
+                return None
+            trace = [{k: record.get(k) for k in ('request_id', 'status', 'message', 'related_request_id', 'error')}]
+            related = record.get('related_request_id')
+            if status == 'cancelled' and related and '새 확인 질문' in record.get('message', ''):
+                record = self.follow(related, trace)
+            self.pending = record['request_id'] if record.get('status') == 'awaiting_confirmation' else None
+            return speech(record), dict(route='app_confirmation_update', trace=trace, final=record)
+        except (OSError, ValueError, KeyError):
+            # Retry later on a temporary connection problem; never announce a guessed outcome.
+            return None
 
     def handle(self, text):
         """Returns (spoken_text, log_record)."""

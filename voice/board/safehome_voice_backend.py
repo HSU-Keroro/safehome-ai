@@ -20,6 +20,7 @@ import sherpa_onnx
 
 from speech_text import tts_text
 from voice_backend import Api, Dialogue
+from voice_preferences import VoicePreferences
 
 HOME = Path.home()
 HERE = Path(__file__).resolve().parent
@@ -41,6 +42,7 @@ SPK = ["aplay", "-q", "-D", args.speaker_device]
 LOGDIR = HERE / "logs"; LOGDIR.mkdir(parents=True, exist_ok=True)
 LOG = LOGDIR / ("session-" + str(time.time_ns()) + ".jsonl")
 DIALOGUE = Dialogue(Api())
+VOICE_PREFERENCES = VoicePreferences(DIALOGUE.api.base, DIALOGUE.api.session)
 
 tts = None
 if not args.no_tts:
@@ -52,12 +54,17 @@ if not args.no_tts:
 
 def speak(text):
     if not tts or not text: return None
+    enabled, speed = VOICE_PREFERENCES.read()
+    if not enabled:
+        print("[음성 안내] 꺼짐 · 화면에서 결과를 확인하세요.", flush=True)
+        return None
+    print(f"[음성 설정] 속도={speed}", flush=True)
     normalized = tts_text(text)
     if normalized != text:
         print('[발음]', normalized, flush=True)
         with open(LOGDIR / 'tts-normalization.jsonl', 'a', encoding='utf-8') as f:
             f.write(json.dumps({'original': text, 'tts_text': normalized}, ensure_ascii=False) + '\n')
-    t0 = time.time(); a = tts.generate(normalized, sid=0, speed=1.0)
+    t0 = time.time(); a = tts.generate(normalized, sid=0, speed=speed)
     pcm = (np.clip(np.asarray(a.samples, dtype=np.float32), -1, 1) * 32767).astype(np.int16)
     path = (LOGDIR / ("tts-" + str(time.time_ns()) + ".wav")) if args.no_audio else Path(tempfile.mktemp(suffix=".wav"))
     with wave.open(str(path), "wb") as w:

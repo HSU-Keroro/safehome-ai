@@ -11,3 +11,7 @@ LLM은 의도 JSON만 생성하며 기기를 직접 제어하지 않습니다. J
 ## 현재 파이 연결 실행본
 
 `guarded_rkllm.py`와 `rkllm_engine.py`를 사용합니다. [실행·검증 범위](../docs/shared-voice-integration.md)를 참고하세요. 위의 초기 프로세스 미확정 설명과 달리 현재 시험 구성은 공통 backend8000 → 내부 AI8002 → SSH18091 → 파이 RKLLM8081입니다.
+
+## 응답 생성 단축
+
+보드용 [생성 중단 서버](STOP_SERVER.md)는 핵심 판단 뒤 사용하지 않는 안내 생성을 중단한다. 모델·양자화 교체 없이 적용한 실행 서버 변경이며, Mac 내부 어댑터는 기존 `guarded_rkllm.py`를 재사용한다.

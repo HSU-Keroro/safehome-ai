@@ -20,6 +20,7 @@ import sherpa_onnx
 
 from speech_text import tts_text
 from voice_backend import Api, Dialogue
+from mic_handoff import MicHandoff
 from voice_preferences import VoicePreferences
 
 HOME = Path.home()
@@ -165,9 +166,22 @@ def open_mic():
 print(f"[오디오] 마이크={args.mic_device}, 스피커={args.speaker_device}", flush=True)
 print("[SafeHome v13] 듣는 중… 선택한 파이 마이크에 대고 말하세요 (Ctrl+C 종료)", flush=True)
 mic = open_mic()
+handoff = MicHandoff(DIALOGUE.api.base, DIALOGUE.api.session)
 try:
     next_confirmation_poll = 0.0
     while True:
+        if handoff.should_pause():
+            if mic is not None:
+                mic.kill(); mic.stdout.close(); mic.wait(); mic = None
+                vad.reset(); audio.update(buf=np.zeros(0, np.float32), offset=0)
+                print("[오디오 전환] 휴대폰 사용 또는 연결 확인 중 · 파이 마이크 대기", flush=True)
+            handoff.acknowledge_stopped()
+            time.sleep(.05)
+            continue
+        if mic is None:
+            vad.reset(); audio.update(buf=np.zeros(0, np.float32), offset=0)
+            mic = open_mic()
+            print("[오디오 전환] 파이 마이크 다시 듣는 중…", flush=True)
         changed = False
         if DIALOGUE.pending and time.monotonic() >= next_confirmation_poll:
             next_confirmation_poll = time.monotonic() + 0.5
@@ -188,4 +202,5 @@ try:
 except KeyboardInterrupt:
     pass
 finally:
-    mic.kill(); mic.stdout.close(); mic.wait()
+    if mic is not None:
+        mic.kill(); mic.stdout.close(); mic.wait()

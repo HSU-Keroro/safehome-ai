@@ -69,16 +69,11 @@ def speak(text):
     return round(gen, 2)
 
 
-def handle(text, stt_sec=None):
-    text = text.strip()
-    if not text: return
+def report(say, rec, started, stt_sec=None):
     active = globals().get('mic')
     if active is not None and active.poll() is None:
-        active.kill()   # stop capture during backend/TTS work; the loop reopens it afterwards
-    print(f"\n[입력] {text}", flush=True)
-    t0 = time.perf_counter()
-    say, rec = DIALOGUE.handle(text)
-    rec.update(time=time.strftime('%F %T'), stt_seconds=stt_sec, backend_seconds=round(time.perf_counter() - t0, 3),
+        active.kill()  # Do not record the speaker's own TTS.
+    rec.update(time=time.strftime('%F %T'), stt_seconds=stt_sec, backend_seconds=round(time.perf_counter() - started, 3),
                note='모델 원문은 내부 AI API 로그(interpret.jsonl)에 따로 남는다. 여기는 백엔드 결과만 기록.')
     for step in rec.get('trace', []):
         print(f"[백엔드] {step['status']}: {step['message']}", flush=True)
@@ -90,6 +85,18 @@ def handle(text, stt_sec=None):
         rec['tts_error'] = f'{type(e).__name__}: {e}'
         print('[음성 출력 오류]', rec['tts_error'], flush=True)
     with open(LOG, "a", encoding="utf-8") as f: f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def handle(text, stt_sec=None):
+    text = text.strip()
+    if not text: return
+    active = globals().get('mic')
+    if active is not None and active.poll() is None:
+        active.kill()
+    print(f"\n[입력] {text}", flush=True)
+    t0 = time.perf_counter()
+    say, rec = DIALOGUE.handle(text)
+    report(say, rec, t0, stt_sec)
 
 
 print(f"[SafeHome v13] 백엔드: {DIALOGUE.api.base}  로그: {LOG}", flush=True)
@@ -152,14 +159,26 @@ print(f"[오디오] 마이크={args.mic_device}, 스피커={args.speaker_device}
 print("[SafeHome v13] 듣는 중… 선택한 파이 마이크에 대고 말하세요 (Ctrl+C 종료)", flush=True)
 mic = open_mic()
 try:
+    next_confirmation_poll = 0.0
     while True:
-        data = mic.stdout.read(1024)
-        if not data:
-            raise RuntimeError(f"마이크 입력이 종료됐어요: {args.mic_device}. arecord 오류와 장치 연결을 확인하세요.")
-        if feed(np.frombuffer(data, np.int16).astype(np.float32) / 32768):
+        changed = False
+        if DIALOGUE.pending and time.monotonic() >= next_confirmation_poll:
+            next_confirmation_poll = time.monotonic() + 0.5
+            t0 = time.perf_counter()
+            update = DIALOGUE.poll_pending()
+            if update is not None:
+                print("\n[앱 결정] 승인·취소 결과 수신", flush=True)
+                report(*update, started=t0)
+                changed = True
+        if not changed:
+            data = mic.stdout.read(1024)
+            if not data:
+                raise RuntimeError(f"마이크 입력이 종료됐어요: {args.mic_device}. arecord 오류와 장치 연결을 확인하세요.")
+            changed = feed(np.frombuffer(data, np.int16).astype(np.float32) / 32768)
+        if changed:
             mic.kill(); mic.stdout.close(); mic.wait(); vad.reset(); audio.update(buf=np.zeros(0, np.float32), offset=0); mic = open_mic()
             print("\n[SafeHome v13] 듣는 중…", flush=True)
 except KeyboardInterrupt:
     pass
 finally:
-    mic.kill()
+    mic.kill(); mic.stdout.close(); mic.wait()

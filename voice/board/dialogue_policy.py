@@ -17,7 +17,7 @@ def action_reply(text,p):
  return None
 def confirmation(text,p=None):
  t=compact(text)
- if t in {'응','네','예','어','그래','좋아','해줘','네해주세요','응해줘','그래해줘','그렇게해줘','그래그렇게해줘'}:return 'approve'
+ if t in {'응','음','嗯','네','예','어','그래','좋아','해줘','네해주세요','응해줘','그래해줘','그렇게해줘','그래그렇게해줘'}:return 'approve'
  if t.rstrip('?？') in {'아니','아니요','취소','취소해','취소해줘','아니취소해','하지마','그냥둬','아니냅둬'}:return 'cancel'
  a=action_reply(text,p)
  if a and p.get('kind')=='guarded_control' and a==p['action']:return 'approve'
